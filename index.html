@@ -57,9 +57,116 @@ select{width:100%;margin:5px 0;padding:11px;border-radius:12px;border:1px solid 
 @keyframes bt{0%{opacity:0;transform:rotate(-70deg)}25%{opacity:1;transform:rotate(-70deg)}45%{transform:rotate(30deg) translateX(40px)}75%{opacity:1;transform:rotate(30deg) translateX(40px)}100%{opacity:0}}
 .bonk{position:absolute;top:20px;left:50%;font-size:38px;font-weight:900;color:#ffd54a;text-shadow:0 0 12px #f5a;animation:bk 1.4s .5s both;opacity:0;white-space:nowrap}@keyframes bk{20%{opacity:1;transform:translateX(-50%) scale(1.3) rotate(-8deg)}100%{opacity:0;transform:translateX(-50%) translateY(-40px)}}
 img.cat{object-fit:contain;-webkit-user-drag:none;user-select:none}
-.m-sad img.cat{filter:saturate(.75) drop-shadow(0 8px 14px #0007)}.m-sleep img.cat{filter:brightness(.8) saturate(.8) drop-shadow(0 8px 14px #0007)}.catbox.m-sleep:has(img.cat)::after{content:'💤';position:absolute;top:16px;right:22%;font-size:32px;animation:zz 2.4s ease-in-out infinite}@keyframes zz{50%{transform:translateY(-8px);opacity:.55}}.cw{position:relative;display:inline-block}.cw .cat{display:block}.ex{position:absolute;font-size:34px;pointer-events:none}.ex.bow{top:0;right:6%}.ex.star{top:-2%;left:42%}.ex.col{bottom:22%;left:41%;font-size:26px}</style></head><body>
+.m-sad img.cat{filter:saturate(.75) drop-shadow(0 8px 14px #0007)}.m-sleep img.cat{filter:brightness(.8) saturate(.8) drop-shadow(0 8px 14px #0007)}.catbox.m-sleepx::after{content:'💤';position:absolute;top:16px;right:22%;font-size:32px;animation:zz 2.4s ease-in-out infinite}@keyframes zz{50%{transform:translateY(-8px);opacity:.55}}.cw{position:relative;display:inline-block}.cw .cat{display:block}.ex{position:absolute;font-size:34px;pointer-events:none}.ex.bow{top:0;right:6%}.ex.star{top:-2%;left:42%}.ex.col{bottom:22%;left:41%;font-size:26px}.m-calm{--aura:rgba(255,170,120,.35)}.m-joy{--aura:rgba(255,214,90,.6)}.m-love{--aura:rgba(255,100,165,.65)}.m-shy{--aura:rgba(255,130,170,.5)}.m-anger{--aura:rgba(255,60,60,.65)}.m-sad{--aura:rgba(100,150,255,.55)}.m-sleep{--aura:rgba(150,120,255,.45)}
+.catbox .cat{filter:drop-shadow(0 6px 10px #0006) drop-shadow(0 0 22px var(--aura,rgba(255,170,120,.35)))}
+#cat-me .cat{width:240px;height:240px}.pair .cat{width:130px;height:130px}.pair .big .cat{width:190px;height:190px}canvas.cat{animation:none}.cw{position:relative}.cw::after{content:'';position:absolute;left:20%;right:20%;bottom:3%;height:7%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);z-index:-1}
+.catbox.m-love::after,.catbox.m-joy::after,.catbox.m-anger::after{position:absolute;top:14px;right:20%;font-size:30px;animation:zz 2.2s ease-in-out infinite}.catbox.m-love::after{content:'💗'}.catbox.m-joy::after{content:'✨'}.catbox.m-anger::after{content:'💢'}
+.catbox.m-sleep::after{content:'💤';position:absolute;top:14px;right:20%;font-size:32px;animation:zz 2.4s ease-in-out infinite}button,[data-a]{touch-action:manipulation;cursor:pointer}button{transition:transform .06s}button:active{transform:scale(.93)}</style></head><body>
 <div id="app"><div class="card">Загрузка… 💗</div></div><nav id="nav"></nav><div id="toast"></div><div id="modal"></div>
 <script>
+const CAT_FS=`precision highp float;
+uniform vec2 uRes;uniform float uTime,uMood,uBlink,uBounce,uBlack,uTilt,uEar,uWag,uYawn;uniform vec2 uLook;uniform vec3 uAlb;
+const float HS=1.3;
+bool is(float k){return abs(uMood-k)<.5;}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float smax(float a,float b,float k){return -smin(-a,-b,k);}
+float sdE(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/k1;}
+float sdCap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
+float d2(vec3 v){return dot(v,v);}
+float sdRC(vec3 p,vec3 a,vec3 b,float r1,float r2){vec3 ba=b-a;float l2=dot(ba,ba),rr=r1-r2,a2=l2-rr*rr,il2=1./l2;vec3 pa=p-a;float y=dot(pa,ba),z=y-l2,x2=d2(pa*l2-ba*y),y2=y*y*l2,z2=z*z*l2,k=sign(rr)*rr*rr*x2;
+ if(sign(z)*a2*z2>k)return sqrt(x2+z2)*il2-r2;if(sign(y)*a2*y2<k)return sqrt(x2+y2)*il2-r1;return (sqrt(x2*a2*il2)+y*rr)*il2-r1;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
+vec3 body(vec3 p){p.y-=sin(uTime*(is(6.)?1.1:1.7))*(is(6.)?.014:.007)+uBounce;return p;}
+vec3 headL(vec3 p){vec3 q=body(p);vec3 h=q-vec3(0.,.6,0.);h.xy=rot(sin(uTime*.9)*.03+uTilt)*h.xy;return h;}
+float eyeD(vec3 h,float s){float ez=is(2.)?.47:.41;vec3 e=h-vec3(s*.27,-.02,ez)-vec3(uLook*vec2(.045,.03),0.);float bl=1.-uBlink*.93;vec3 r=is(2.)?vec3(.2,.25,.15):vec3(.2,.215*bl,.15);
+ if(is(1.)||is(6.)){e=h-vec3(s*.27,-.02,.43);float k=is(1.)?2.6:-2.6;e.y+=k*e.x*e.x;r=vec3(.19,.045,.09);}
+ float d=sdE(e,r);float ex=e.x*s;
+ if(!(is(1.)||is(6.)||is(2.)||is(4.)||is(5.)))d=max(d,(e.y-(.11-.14*ex))*.9);
+ if(is(4.))d=max(d,(e.y-(.06+.45*ex))*.9);
+ if(is(5.))d=max(d,(e.y-(.13-.45*ex))*.9);
+ return d;}
+vec2 map(vec3 p){
+ vec3 q=body(p);vec3 h=headL(p)/HS;
+ float d=sdE(q-vec3(0.,-.3,-.04),vec3(.5,.46,.44));
+ float dh=sdE(h,vec3(.66,.52,.55));
+ float eyes=1e5,brow=1e5,mouth=1e5,tear=1e5;
+ for(int i=0;i<2;i++){float s=float(i)*2.-1.;
+  d=smin(d,sdE(q-vec3(s*.4,-.5,-.06),vec3(.3,.3,.36)),.16);
+  d=smin(d,sdCap(q,vec3(s*.19,-.1,.28),vec3(s*.19,-.58,.34),.14),.14);
+  d=smin(d,sdE(q-vec3(s*.19,-.68,.46),vec3(.19,.11,.25)),.08);
+  dh=smin(dh,sdE(h-vec3(s*.38,-.12,.16),vec3(.32,.27,.32)),.12);
+  vec3 ee=h;ee.z*=1.6;ee.xy=rot(s*sin(uTime*.7+s)*.03+(s>0.?uEar:0.))*ee.xy;
+  float de=sdRC(ee,vec3(s*.46,.34,-.03),vec3(s*.62,.7,-.1),.23,.07)*.62;
+  dh=smin(dh,de,.1);
+  dh=smax(dh,-sdE(h-vec3(s*.5,.5,.1),vec3(.1,.19,.08)),.05);
+  eyes=min(eyes,eyeD(h,s));
+  if(is(5.)&&s<0.)tear=sdE(h-vec3(-.42,-.14,.4),vec3(.045,.065,.045));
+ }
+ float ts=sin(uTime*(2.1+uWag*6.))*.12*(1.+uWag*1.6);vec3 P0=vec3(.4,-.56,-.04);float dt=1e5;vec3 pp=P0;
+ for(int i=1;i<=7;i++){float t=float(i)/7.;float a=t*2.7;float R=.62-.24*t;vec2 o=vec2(R*sin(a),.72*R*(1.-cos(a)));o=rot(ts*t)*o;vec3 pn=P0+vec3(o,-.08*t);dt=min(dt,sdRC(q,pp,pn,.13-.045*float(i-1)/7.,.13-.045*float(i)/7.));pp=pn;}
+ d=smin(d,dt,.05);d=smin(d,dh*HS,.13);
+ float nose=sdE(h-vec3(0.,-.17,.5),vec3(.06,.045,.04));vec3 hm=h+vec3(0.,.05,-.01);
+ if(is(1.)){mouth=sdE(hm-vec3(0.,-.26,.48),vec3(.1,.07,.05));}
+ else if(is(4.)||is(5.)){mouth=min(sdCap(hm,vec3(-.08,-.25,.5),vec3(0.,-.215,.51),.013),sdCap(hm,vec3(.08,-.25,.5),vec3(0.,-.215,.51),.013));}
+ else if(!is(6.)){mouth=min(sdCap(hm,vec3(-.075,-.2,.51),vec3(0.,-.235,.52),.013),sdCap(hm,vec3(.075,-.2,.51),vec3(0.,-.235,.52),.013));
+   mouth=min(mouth,sdCap(hm,vec3(0.,-.17,.525),vec3(0.,-.235,.52),.012));}
+ if(uYawn>.05&&!is(1.)&&!is(6.))mouth=sdE(hm-vec3(0.,-.27,.48),vec3(.085,.015+.085*uYawn,.05));
+ vec2 r=vec2(d,1.);r=U(r,vec2(eyes*HS,2.));r=U(r,vec2(nose*HS,3.));r=U(r,vec2(brow*HS,4.));r=U(r,vec2(mouth*HS,5.));r=U(r,vec2(tear*HS,6.));
+ return r;}
+vec3 nrm(vec3 p){vec2 e=vec2(.0012,0.);return normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x));}
+float ao(vec3 p,vec3 n){float o=0.,s=1.;for(int i=1;i<=5;i++){float h=.03+.1*float(i);o+=(h-map(p+n*h).x)*s;s*=.72;}return clamp(1.-1.15*o,0.,1.);}
+float shadow(vec3 p,vec3 l){float res=1.,t=.04;for(int i=0;i<22;i++){float h=map(p+l*t).x;res=min(res,9.*h/t);t+=clamp(h,.03,.25);if(res<.02||t>3.)break;}return clamp(res,0.,1.);}
+vec3 shade(vec3 p,vec3 n,vec3 rd,float m){
+ vec3 h=headL(p)/HS;float sx=h.x<0.?-1.:1.;
+ vec3 col=uAlb;float gloss=.08,spw=24.;
+ if(m<1.5){float bl=0.;float cb=(is(3.)||is(2.)?.85:.18)*(uBlack>.5?.25:1.);bl=cb*exp(-d2((vec3(abs(h.x),h.y,h.z)-vec3(.42,-.1,.36))*vec3(1.1,1.5,1.))*14.);col=mix(col,vec3(1.,.52,.68),bl);if(is(4.)){float rd=(smoothstep(-.15,.55,h.y)*.3+.1)*smoothstep(-.8,-.2,h.y);col=mix(col,uBlack>.5?vec3(.5,.06,.07):vec3(1.,.4,.36),rd*(uBlack>.5?.5:1.));}
+   vec3 ear=vec3(abs(h.x),h.y,h.z)-vec3(.5,.5,.1);float ei=exp(-d2(ear*vec3(3.,1.5,2.5))*5.);col=mix(col,mix(vec3(1.,.72,.8),uAlb,uBlack*.5),ei*.7);}
+ else if(m<2.5){vec3 e=h-vec3(sx*.27,-.02,is(1.)||is(6.)?.43:(is(2.)?.47:.41))-vec3(uLook*vec2(.045,.03),0.);gloss=1.;spw=120.;
+   vec3 base=(uBlack>.5||is(2.))?vec3(.97,.96,1.):vec3(.015,.012,.02);col=base;
+   if(is(2.)){vec2 hp=vec2(e.x/.11,(e.y+.02)/.11);float ha=hp.x*hp.x+hp.y*hp.y-1.;float hv=ha*ha*ha-hp.x*hp.x*hp.y*hp.y*hp.y;col=hv<0.?mix(vec3(1.,.25,.5),vec3(1.,.7,.8),smoothstep(-.4,.5,hp.y)):base;}
+   if(!(is(1.)||is(6.))){col=mix(col,vec3(1.),smoothstep(.04,.025,length(e.xy-vec2(-.045,.07)))*.95);col=mix(col,vec3(1.),smoothstep(.02,.011,length(e.xy-vec2(.05,-.07)))*.8);
+     if(uBlack>.5)col*=mix(.82,1.,smoothstep(.2,.02,length(e.xy)));}}
+ else if(m<3.5){col=vec3(1.,.6,.68);gloss=.4;}
+ else if(m<4.5){col=uBlack>.5?vec3(.55,.52,.7):vec3(.5,.45,.5);}
+ else if(m<5.5){col=uBlack>.5?vec3(1.,.62,.72):vec3(.33,.08,.13);}
+ else{col=vec3(.55,.82,1.);gloss=1.;spw=80.;}
+ vec3 L1=normalize(vec3(-.5,.8,.7)),L2=normalize(vec3(.8,.15,.45)),L3=normalize(vec3(0.,.45,-1.));
+ float oc=ao(p,n),sh=shadow(p+n*.02,L1);
+ float d1=clamp((dot(n,L1)+.35)/1.35,0.,1.),d2_=clamp(dot(n,L2)*.5+.5,0.,1.);
+ vec3 amb=mix(vec3(.38,.30,.5),vec3(.95,.82,.9),n.y*.5+.5);
+ vec3 lit=col*(amb*(uBlack>.5?.14:.5)*oc+vec3(1.,.96,.92)*d1*(.4+.6*sh)*.82+vec3(.55,.5,.9)*d2_*.28*oc);
+ vec3 hv=normalize(L1-rd);float sp=pow(max(dot(n,hv),0.),spw)*(gloss*1.4+.05);
+ lit+=vec3(1.)*sp*sh;
+ float fr=pow(1.-max(dot(n,-rd),0.),uBlack>.5?4.:2.6);lit+=vec3(.75,.7,1.)*fr*(uBlack>.5?.7:.3)*(.4+.6*max(dot(n,L3),0.)+.3);
+ if(uBlack>.5)lit+=vec3(.5,.45,.7)*pow(max(dot(n,L3),0.),2.)*.4;
+ return lit;}
+void main(){
+ vec2 uv=(gl_FragCoord.xy*2.-uRes)/uRes.y;
+ vec3 ro=vec3(0.,.6,6.4),ta=vec3(0.,.34,0.);vec3 ww=normalize(ta-ro),uu=normalize(cross(ww,vec3(0.,1.,0.))),vv=cross(uu,ww);
+ float tn=.262;vec3 rd=normalize(ww+uv.x*tn*uu+uv.y*tn*vv);
+ float t=3.9,dm=1e5,tm=0.,hit=0.;vec2 r=vec2(0.);
+ for(int i=0;i<84;i++){vec3 p=ro+rd*t;r=map(p);if(r.x<.0009*t){hit=1.;break;}if(r.x/t<dm){dm=r.x/t;tm=t;}t+=r.x*.9;if(t>10.)break;}
+ float pix=2.*tn/uRes.y;float a=hit;
+ if(hit<.5){a=1.-smoothstep(0.,pix*1.4,dm);if(a<=0.){gl_FragColor=vec4(0.);return;}t=tm;r=map(ro+rd*t);}
+ vec3 p=ro+rd*t;vec3 n=nrm(p);vec3 col=shade(p,n,rd,r.y);
+ col=col/(1.+col*.12);col=pow(col,vec3(.4545));
+ gl_FragColor=vec4(col*a,a);}`;
+const CAT_VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const CAT3D={gl:null,cv:null,pr:null,u:{},init(S){const cv=this.cv=document.createElement('canvas');cv.width=cv.height=S;
+  const gl=this.gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false,preserveDrawingBuffer:false});if(!gl)return false;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));return null}return o};
+  const v=sh(gl.VERTEX_SHADER,CAT_VS),f=sh(gl.FRAGMENT_SHADER,CAT_FS);if(!v||!f)return false;
+  const pr=this.pr=gl.createProgram();gl.attachShader(pr,v);gl.attachShader(pr,f);gl.linkProgram(pr);gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  for(const n of ['uRes','uTime','uMood','uBlink','uBounce','uBlack','uTilt','uAlb','uEar','uWag','uYawn','uLook'])this.u[n]=gl.getUniformLocation(pr,n);return true},
+ ALB:{white:[.93,.92,.96],black:[.05,.045,.07],cream:[.95,.84,.66],pink:[.98,.7,.82],gray:[.62,.64,.72],ginger:[.93,.56,.28]},
+ MOODS:{calm:0,joy:1,love:2,shy:3,anger:4,sad:5,sleep:6},
+ draw(target,o){const gl=this.gl,u=this.u,S=this.cv.width;gl.viewport(0,0,S,S);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform2f(u.uRes,S,S);gl.uniform1f(u.uTime,o.time||0);gl.uniform1f(u.uMood,this.MOODS[o.mood]||0);gl.uniform1f(u.uBlink,o.blink||0);gl.uniform1f(u.uBounce,o.bounce||0);gl.uniform1f(u.uTilt,o.tilt||0);gl.uniform1f(u.uEar,o.ear||0);gl.uniform1f(u.uWag,o.wag||0);gl.uniform1f(u.uYawn,o.yawn||0);gl.uniform2f(u.uLook,(o.look||[0,0])[0],(o.look||[0,0])[1]);
+  gl.uniform1f(u.uBlack,o.color==='black'?1:0);gl.uniform3fv(u.uAlb,this.ALB[o.color]||this.ALB.white);gl.drawArrays(gl.TRIANGLES,0,3);
+  const c=target.getContext('2d');c.clearRect(0,0,target.width,target.height);c.drawImage(this.cv,0,0,target.width,target.height)}};
+
 const API='https://script.google.com/macros/s/AKfycbxXZjc8_bsFpyRsjkjuYoeI_IOrZNl2ddhTh5J-O6730ZEHG-tS38mPNxEzgi2-LTmv/exec';
 const tg=window.Telegram&&Telegram.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#150d28');tg.setBackgroundColor('#150d28')}catch(e){}}
@@ -75,15 +182,22 @@ function burst(t){const e=document.createElement('div');e.className='float';e.te
 async function api(action,params,reqId){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({initData:tg?tg.initData:'',action,params:params||{},reqId})});
   const j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
-async function act(action,params,msg){
-  if(busy)return false;busy=true;let ok=false;
-  try{await api(action,params,uuid());toast(msg||'Готово ✨');ok=true;await load()}catch(e){toast('⚠️ '+e.message)}
-  busy=false;return ok}
+const SENT=new Set();let inflight=0,bgT=0;
+function bg(){clearTimeout(bgT);bgT=setTimeout(()=>{if(inflight>0)return bg();load()},600)}
+function act(action,params,msg,opt){
+  const key=action+JSON.stringify(params);if(SENT.has(key))return Promise.resolve(false);SENT.add(key);setTimeout(()=>SENT.delete(key),1200);
+  try{tg.HapticFeedback.impactOccurred('light')}catch(e){}
+  if(opt){try{opt()}catch(e){}render()}
+  toast(msg||'Готово ✨');inflight++;
+  return api(action,params,uuid()).then(()=>{inflight--;bg();return true}).catch(e=>{inflight--;toast('⚠️ '+e.message);load();return false})}
 async function load(first){
   try{const n=await api('getState');
     if(S){const d=Number(n.me.balance)-Number(S.me.balance);if(d>0)burst('+'+d+' XP')}
-    S=n;render()}
-  catch(e){if(first)q('#app').innerHTML='<div class="card">⚠️ '+esc(e.message)+'</div>';else toast('⚠️ '+e.message)}}
+    S=n;try{localStorage.setItem('st',JSON.stringify(n))}catch(e){}render()}
+  catch(e){if(first&&!S)q('#app').innerHTML='<div class="card">⚠️ '+esc(e.message)+'</div>';else toast('⚠️ '+e.message)}}
+const nowIso=()=>new Date().toISOString(),tmp=()=>'tmp'+Date.now()+Math.random().toString(36).slice(2,6);
+const addReq=(o)=>S.requests.unshift(Object.assign({id:tmp(),status:'pending',user_id:S.me.tg_id,created_at:nowIso()},o));
+const num=v=>Number(v)||0;
 
 const TYPE={task:'Задание',bonus:'Бонус',penalty:'Штраф',reward_purchase:'Награда',reward_refund:'Возврат'};
 const ST={pending:'⏳ ждёт',approved:'✓',done:'✓',refunded:'↩ возврат',rejected:'✕',accepted:'✓ принято',declined:'✕ отклонено'};
@@ -102,7 +216,7 @@ function render(){
   const tabs=[['home','🏠','Моё',0],['shop','🎁','Награды',0],['together','💡','Вместе',nP],['partner','💞','Партнёр',nA],['more','✨','Ещё',0]];
   q('#nav').innerHTML=tabs.map(t=>`<div class="${tab===t[0]?'on':''}" data-a="tab" data-id="${t[0]}"><b>${t[1]}</b>${t[2]}${t[3]?' ('+t[3]+')':''}</div>`).join('');
   q('#app').innerHTML=({home,shop,together:()=>banner()+props(),partner,more}[tab])();
-  checkHit()}
+  checkHit();bind3d()}
 
 function home(){
   let h=banner()+hero(S.me,'Привет, '+esc(S.me.name)+' 💗')+catCard(S.me,'me')+'<h2>Мои задания</h2>';
@@ -147,24 +261,39 @@ function openProp(){
 
 
 const MOODS=[['calm','😺','спокойно'],['joy','😸','радуется'],['love','😻','любит'],['shy','😳','стесняется'],['anger','😾','злится'],['sad','😿','грустит'],['sleep','😴','спит']];
-const COL=[['ginger','Рыжий'],['gray','Серый'],['black','Чёрный'],['white','Белый'],['cream','Кремовый'],['pink','Розовый (фэнтези)'],['purple','Лиловый (фэнтези)'],['blue','Голубой (фэнтези)']];
 const EXT=[['none','Без украшений'],['star','Звёздочка'],['bow','Бантик'],['collar','Бубенчик']];
 const banner=()=>'<div class="ban">AEGIS ГОЛУБОЙ<small>♥ LOVE XP ♥</small></div>';
 function moodNow(u){const t=Date.parse(u.mood_ts);return(!t||Date.now()-t>288e5)?'calm':(u.mood||'calm')}
-function catSVG(u,id){
-  const col=COL.some(x=>x[0]===u.cat_color)?u.cat_color:'ginger',mo=moodNow(u),fb={sad:'shy'}[mo]||'calm',ex=u.cat_extra||'none';
-  return `<div class="cw"><img class="cat" src="kitty_${col}_${mo}.webp" onerror="this.onerror=null;this.src='kitty_${col}_${fb}.webp'" draggable="false">${ex==='bow'?'<span class="ex bow">🎀</span>':ex==='star'?'<span class="ex star">✨</span>':ex==='collar'?'<span class="ex col">🔔</span>':''}</div>`}
+const COL=[['white','Белый (глина)'],['black','Чёрный'],['cream','Кремовый'],['pink','Розовый'],['gray','Серый'],['ginger','Рыжий']];
+function catSVG(u,id){const mo=moodNow(u),col=COL.some(x=>x[0]===u.cat_color)?u.cat_color:'white';
+  return `<div class="cw"><canvas class="cat c3" width="320" height="320" data-id="${id}" data-color="${col}" data-mood="${mo}"></canvas></div>`}
+let V3=[],RAF=0,lvl=0,bad=0,lastT=0,fr=0,ok3=null;
+function bind3d(){const list=[...document.querySelectorAll('canvas.c3')];
+  V3=list.map(c=>({c,id:c.dataset.id,color:c.dataset.color,mood:c.dataset.mood,bT:-1e9}));
+  if(ok3===null)ok3=CAT3D.init(320);
+  if(!ok3){list.forEach(c=>{c.outerHTML='<div class="cat" style="font-size:110px;line-height:1.1;text-align:center">🐱</div>'});return}
+  if(!RAF)RAF=requestAnimationFrame(tick);draw3d(performance.now())}
+function hsh(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function idle(t,sd){const P=6.5,k=Math.floor(t/P),tt=t-k*P,T=2.4;if(tt>T)return{};const env=Math.sin(Math.PI*tt/T),ev=Math.floor(hsh(k*3.7+sd)*6),dir=hsh(k+sd)>.5?1:-1;
+  return ev===0?{tilt:.2*env*dir}:ev===1?{ear:Math.sin(tt*28)*.09*env}:ev===2?{wag:env}:ev===3?{yawn:env,tilt:-.08*env}:ev===4?{look:[Math.sin(tt*2.6)*env,.3*env]}:{}}
+function draw3d(now){const t=now/1000;
+  V3.forEach(v=>{const dt=(now-v.bT)/1000,b=dt<1.3?.075*Math.exp(-3*dt)*Math.abs(Math.sin(dt*13)):0,ph=(t+(v.id==='pp'?1.9:0))%4.4,bl=ph<.17?Math.sin(ph/.17*Math.PI):0;
+    const I=(v.mood==='sleep'||v.mood==='anger')?{}:idle(t,v.id.charCodeAt(0)+v.id.length);
+    CAT3D.draw(v.c,{time:t+(v.id==='pp'?1.7:0),mood:v.mood,color:v.color,blink:Math.max(bl,(I.yawn||0)*.85),bounce:b,tilt:I.tilt,ear:I.ear,wag:I.wag,yawn:I.yawn,look:I.look})})}
+function tick(now){RAF=requestAnimationFrame(tick);if(document.hidden||!V3.length||lvl>=3)return;
+  if(lastT){const d=now-lastT;if(d>45)bad++;else bad=Math.max(0,bad-.2);if(bad>20){lvl++;bad=0}}lastT=now;
+  if(++fr%[2,4,8][lvl])return;draw3d(now)}
 function catCard(u,w){const m=moodNow(u);return `<div class="card catbox m-${m}" id="cat-${w}" data-a="petme">${catSVG(u,w)}<div class="nm">${esc(u.cat_name||'Котик')} <span class="mu sm">· тапни, чтобы погладить</span></div><div class="moods">${MOODS.map(x=>`<button class="${m===x[0]?'on':''}" data-a="mood" data-id="${x[0]}">${x[1]}</button>`).join('')}</div></div>`}
 function partnerCat(){const P=S.partner,m=moodNow(P),left=864e5-(Date.now()-(Date.parse(S.me.last_slap)||0));
   return `<div class="card"><div class="pair"><div id="cat-mini" class="catbox">${catSVG(S.me,'mini')}</div><div id="cat-partner" class="catbox big m-${m}" data-a="petp">${catSVG(P,'pp')}</div></div><div class="catbox"><div class="nm">${esc(P.cat_name||'Котик')} · ${MOODS.find(x=>x[0]===m)[2]}</div><button style="margin-top:8px" data-a="slap" ${left>0?'disabled':''}>🥊 ${left>0?'Бонк через '+Math.ceil(left/36e5)+' ч':'Дать бонк мягкой битой'}</button></div></div>`}
 function more(){const u=S.me,L=u.level.level;
   const sel=(id,lab,o,c)=>`<label class="mu sm">${lab}</label><select id="${id}">${o.map(x=>`<option value="${x[0]}" ${x[0]===c?'selected':''}>${x[1]}</option>`).join('')}</select>`;
-  return banner()+'<h2>Мой котик</h2><div class="card" id="cons"><div id="prev" class="catbox">'+catSVG(u,'pv')+'</div><input id="c_name" placeholder="Имя котика" value="'+esc(u.cat_name)+'">'+sel('c_col','Окрас',COL,u.cat_color||'ginger')+sel('c_ext','Мелочи',EXT,u.cat_extra||'none')+'<div style="margin-top:10px"><button data-a="savecat">Сохранить</button></div></div>'
+  return banner()+'<h2>Мой котик</h2><div class="card" id="cons"><div id="prev" class="catbox">'+catSVG(u,'pv')+'</div><input id="c_name" placeholder="Имя котика" value="'+esc(u.cat_name)+'">'+sel('c_col','Окрас',COL,u.cat_color||'white')+'<div style="margin-top:10px"><button data-a="savecat">Сохранить</button></div></div>'
   +'<h2>Достижения</h2><div class="grid">'+S.achievements.map(a=>`<div class="card ${a.earned?'':'off'}"><div class="ico" style="width:auto;font-size:40px">${esc(a.icon)}</div><b>${esc(a.title)}</b><div class="mu sm">${esc(a.description)}</div></div>`).join('')+'</div><h2>Уровни</h2>'
   +S.levels.map(l=>`<div class="card row ${Number(l.level)>L?'off':''}"><b>${l.level}. ${esc(l.name)}</b><span class="mu">от ${l.min_xp} XP${Number(l.level)===L?' 👈':''}</span></div>`).join('')+his()}
-function prevCat(){q('#prev').innerHTML=catSVG({cat_color:q('#c_col').value,cat_extra:q('#c_ext').value},'pv')}
+function prevCat(){q('#prev').innerHTML=catSVG({cat_color:q('#c_col').value},'pv');bind3d()}
 let pend={me:0,partner:0},pt;
-function pet(w,e){pend[w]++;const x=(e&&e.clientX)||innerWidth/2,y=(e&&e.clientY)||300;
+function pet(w,e){pend[w]++;V3.forEach(v=>{if((w==='me'&&v.id==='me')||(w==='partner'&&v.id==='pp'))v.bT=performance.now()});if(lvl>=3)draw3d(performance.now());const x=(e&&e.clientX)||innerWidth/2,y=(e&&e.clientY)||300;
   for(let i=0;i<3;i++){const s=document.createElement('span');s.className='hp';s.textContent=['💗','💕','✨'][i];s.style.left=(x+i*18-18)+'px';s.style.top=y+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),1300)}
   try{tg.HapticFeedback.impactOccurred('light')}catch(x){}
   clearTimeout(pt);pt=setTimeout(flush,1500)}
@@ -178,33 +307,36 @@ function checkHit(){try{const h=S.me.hit_at;if(!h||tab!=='home')return;if(localS
 
 const H={
   petme:(d,e)=>pet('me',e),petp:(d,e)=>pet('partner',e),
-  mood:d=>act('setMood',{mood:d.id},'Настроение обновлено'),
-  slap:async()=>{if(await act('slap',{},'Бонк! 🥊'))bonk()},
-  savecat:()=>act('setCat',{name:q('#c_name').value,color:q('#c_col').value,extra:q('#c_ext').value},'Котик сохранён 🐾'),
+  mood:d=>act('setMood',{mood:d.id},'Настроение обновлено',()=>{S.me.mood=d.id;S.me.mood_ts=nowIso()}),
+  slap:()=>{act('slap',{},'Бонк! 🥊',()=>{S.me.last_slap=nowIso()});bonk()},
+  savecat:()=>{const n=q('#c_name').value,c=q('#c_col').value;act('setCat',{name:n,color:c},'Котик сохранён 🐾',()=>{S.me.cat_name=n;S.me.cat_color=c})},
   tab:d=>{tab=d.id;render();scrollTo(0,0)},
-  task:d=>act('submitTask',{taskId:d.id},'Отправлено на проверку 💌'),
-  buy:d=>ask('Взять награду «'+d.n+'» за '+d.c+' XP?',()=>act('buyReward',{rewardId:d.id},'Заявка отправлена 🎁')),
-  ok:d=>act('approveRequest',{requestId:d.id},'Подтверждено ✅'),
-  no:d=>ask('Отклонить заявку?',()=>act('rejectRequest',{requestId:d.id},'Отклонено')),
-  adj:()=>{const a=Number(q('#amt').value),w=q('#why').value.trim();if(!(a>0)||!w)return toast('Укажите число и причину');act('adjustPoints',{amount:a,reason:w},'Бонус отправлен 💗')},
-  pen:d=>ask('Применить штраф «'+d.n+'»? Он согласован заранее.',()=>act('applyPenalty',{penaltyId:d.id},'Штраф применён')),
-  del:d=>ask('Удалить «'+d.n+'»?',()=>act('deleteItem',{sheet:d.sh,id:d.id},'Удалено')),
+  task:d=>act('submitTask',{taskId:d.id},'Отправлено на проверку 💌',()=>{const t=S.tasks.find(x=>String(x.id)===d.id)||{};addReq({type:'task',item_id:d.id,title:t.title,amount:t.xp})}),
+  buy:d=>ask('Взять награду «'+d.n+'» за '+d.c+' XP?',()=>act('buyReward',{rewardId:d.id},'Заявка отправлена 🎁',()=>{S.me.balance=num(S.me.balance)-num(d.c);addReq({type:'reward',item_id:d.id,title:d.n,amount:d.c})})),
+  ok:d=>act('approveRequest',{requestId:d.id},'Подтверждено ✅',()=>{const r=S.requests.find(x=>String(x.id)===d.id);if(!r)return;if(r.type==='task'){S.partner.balance=num(S.partner.balance)+num(r.amount);S.partner.total_earned=num(S.partner.total_earned)+num(r.amount);r.status='approved'}else r.status='done'}),
+  no:d=>ask('Отклонить заявку?',()=>act('rejectRequest',{requestId:d.id},'Отклонено',()=>{const r=S.requests.find(x=>String(x.id)===d.id);if(!r)return;if(r.type==='reward')S.partner.balance=num(S.partner.balance)+num(r.amount);r.status='rejected'})),
+  adj:()=>{const a=Number(q('#amt').value),w=q('#why').value.trim();if(!(a>0)||!w)return toast('Укажите число и причину');q('#amt').value='';q('#why').value='';act('adjustPoints',{amount:a,reason:w},'Бонус отправлен 💗',()=>{S.partner.balance=num(S.partner.balance)+a;S.partner.total_earned=num(S.partner.total_earned)+a})},
+  pen:d=>ask('Применить штраф «'+d.n+'»? Он согласован заранее.',()=>act('applyPenalty',{penaltyId:d.id},'Штраф применён',()=>{const p=S.partnerPenalties.find(x=>String(x.id)===d.id);if(p)S.partner.balance=num(S.partner.balance)-num(p.xp)})),
+  del:d=>ask('Удалить «'+d.n+'»?',()=>act('deleteItem',{sheet:d.sh,id:d.id},'Удалено',()=>{S[KEY[d.sh]]=S[KEY[d.sh]].filter(x=>String(x.id)!==d.id)})),
   edit:d=>openForm(d.sh,S[KEY[d.sh]].find(x=>String(x.id)===d.id)),
   prop:openProp,close:()=>q('#modal').innerHTML='',
-  save:async d=>{const nk=d.sh==='Rewards'?'cost':'xp',ak=d.sh==='Rewards'?'available':'active';
+  save:d=>{const nk=d.sh==='Rewards'?'cost':'xp',ak=d.sh==='Rewards'?'available':'active';
     const it={title:q('#f_title').value.trim(),description:q('#f_desc').value.trim()};
     if(d.id)it.id=d.id;it[nk]=q('#f_num').value;it[ak]=q('#f_on').checked;
     if(q('#f_icon'))it.icon=q('#f_icon').value.trim();if(q('#f_img'))it.image=q('#f_img').value.trim();
-    if(await act('saveItem',{sheet:d.sh,item:it},'Сохранено ✨'))q('#modal').innerHTML=''},
-  sendprop:async()=>{const o={kind:q('#p_kind').value,title:q('#p_title').value.trim(),description:q('#p_desc').value.trim(),amount:q('#p_amt').value,icon:q('#p_icon').value.trim()};
-    if(await act('propose',o,'Предложение отправлено 💡'))q('#modal').innerHTML=''},
+    q('#modal').innerHTML='';const arr=S[KEY[d.sh]];
+    act('saveItem',{sheet:d.sh,item:it},'Сохранено ✨',()=>{const ex=arr.find(x=>String(x.id)===String(it.id));if(ex)Object.assign(ex,it);else arr.push(Object.assign({id:tmp(),owner:S.me.tg_id,active:true,available:true},it))})},
+  sendprop:()=>{const o={kind:q('#p_kind').value,title:q('#p_title').value.trim(),description:q('#p_desc').value.trim(),amount:q('#p_amt').value,icon:q('#p_icon').value.trim()};
+    q('#modal').innerHTML='';act('propose',o,'Предложение отправлено 💡',()=>{S.proposals.unshift({id:tmp(),kind:o.kind,from_id:S.me.tg_id,to_id:S.partner.tg_id,title:o.title,description:o.description,amount:o.amount,icon:o.icon,status:'pending',created_at:nowIso()})})},
   acc:d=>{q('#modal').innerHTML=`<div class="ov"><div class="card"><h3>Принять предложение</h3><div class="mu sm">Можно поправить цену:</div><input id="a_amt" type="number" inputmode="numeric" value="${esc(d.c)}"><div class="row"><button class="g" data-a="close">Отмена</button><button data-a="doacc" data-id="${esc(d.id)}">Принять</button></div></div></div>`},
-  doacc:async d=>{if(await act('respond',{proposalId:d.id,accept:true,amount:q('#a_amt').value},'Принято ✅'))q('#modal').innerHTML=''},
-  dec:d=>ask('Отклонить предложение?',()=>act('respond',{proposalId:d.id,accept:false},'Отклонено'))
+  doacc:d=>{const am=q('#a_amt').value;q('#modal').innerHTML='';act('respond',{proposalId:d.id,accept:true,amount:am},'Принято ✅',()=>{const pr=S.proposals.find(x=>String(x.id)===d.id);if(!pr)return;pr.status='accepted';const nk=pr.kind==='Rewards'?'cost':'xp';S[KEY[pr.kind]].push({id:tmp(),owner:S.me.tg_id,title:pr.title,description:pr.description,icon:pr.icon,[nk]:am||pr.amount,active:true,available:true})})},
+  dec:d=>ask('Отклонить предложение?',()=>act('respond',{proposalId:d.id,accept:false},'Отклонено',()=>{const pr=S.proposals.find(x=>String(x.id)===d.id);if(pr)pr.status='declined'}))
 };
+
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&H[b.dataset.a])H[b.dataset.a](b.dataset,e)});
 document.addEventListener('change',e=>{if(e.target.closest('#cons'))prevCat()});
 setInterval(()=>{const t=document.activeElement&&document.activeElement.tagName;if(!busy&&!q('#modal').innerHTML&&t!=='INPUT'&&t!=='SELECT'&&tab!=='more'&&!document.hidden)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!q('#modal').innerHTML)load()});
+try{const c=localStorage.getItem('st');if(c){S=JSON.parse(c);render()}}catch(e){S=null;try{localStorage.removeItem('st')}catch(x){}}
 load(true);
 </script></body></html>
